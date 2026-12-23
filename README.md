@@ -38,7 +38,8 @@ Todas las rutas son relativas, así que funciona en un subdirectorio.
 ## Estructura
 
 ```
-index.html          Página, máscaras SVG y diálogo de salida
+index.html          Página y diálogo de salida
+assets/img/         Fondos, logo, cartas, personajes e iconos
 css/styles.css      Estilos
 js/words.js         Categorías, palabras, pistas y sinónimos
 js/game.js          Reglas: funciones puras y máquina de estados, sin DOM

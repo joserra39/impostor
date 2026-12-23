@@ -4,26 +4,17 @@
   <meta charset="utf-8">
   <!-- Sin user-scalable=no: el zoom accidental se evita con CSS (touch-action) sin impedir el zoom voluntario. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#06191b">
+  <meta name="theme-color" content="#0B0F1A">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Juego social para 3 a 12 personas con un solo móvil. Todos conocen la palabra secreta. Menos el impostor.">
   <title>El impostor</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z' fill='%23ff7350'/%3E%3Cpath d='m9 19 9 5c-2 4-8 3-9-5Zm22 0-9 5c2 4 8 3 9-5Z' fill='%2306191b'/%3E%3C/svg%3E">
+  <link rel="icon" href="assets/img/ui/favicon-180.png">
+  <link rel="apple-touch-icon" href="assets/img/ui/favicon-180.png">
+  <link rel="preload" as="image" type="image/webp" href="assets/img/bg/bg-main.webp">
+  <link rel="preload" as="image" type="image/webp" href="assets/img/ui/card-back.webp">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- Máscaras reutilizadas con <use> -->
-  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="mask" viewBox="0 0 40 48">
-      <path class="mask-face" d="M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z"/>
-      <path class="mask-eyes" d="M9 21h8v3H9zM23 21h8v3h-8z"/>
-    </symbol>
-    <symbol id="mask-odd" viewBox="0 0 40 48">
-      <path class="mask-face" d="M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z"/>
-      <path class="mask-eyes" d="m9 19 9 5c-2 4-8 3-9-5Zm22 0-9 5c2 4 8 3 9-5Z"/>
-    </symbol>
-  </svg>
-
   <main id="app"></main>
   <div id="live" class="visually-hidden" role="status"></div>
 

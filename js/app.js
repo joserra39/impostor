@@ -14,6 +14,49 @@
 
   let state = Game.createState(WORD_CATEGORIES);
 
+  /* ---------- Imágenes ---------- */
+
+  const IMG = "assets/img/";
+  const ART = {
+    logo: [`${IMG}ui/logo-impostor.webp`, 1200, 1200, "Logo: casco de astronauta con un ojo de neón en el visor"],
+    cardBack: [`${IMG}ui/card-back.webp`, 1152, 1536, "Carta boca abajo con un signo de interrogación"],
+    impostor: [`${IMG}characters/impostor-card.webp`, 1024, 1024, "Astronauta de traje oscuro con una sonrisa siniestra en el visor"],
+    crew: [`${IMG}characters/crew-card.webp`, 1024, 1024, "Astronauta de traje blanco con el visor iluminado"]
+  };
+
+  /** Todas con medidas reservadas; en diferido salvo la carta, que es crítica. */
+  const picture = (name) => {
+    const [src, width, height, alt] = ART[name];
+    return `<img src="${src}" width="${width}" height="${height}" alt="${alt}"
+      ${name === "cardBack" ? "" : `loading="lazy"`} draggable="false">`;
+  };
+  const icon = (name) =>
+    `<img class="icon" src="${IMG}icons/icon-${name}.webp" width="144" height="144" alt="" aria-hidden="true" loading="lazy">`;
+
+  // Se descargan antes de necesitarlas. Las dos cartas van siempre juntas: si una
+  // tardase más en aparecer, delataría el rol.
+  const warmed = new Map();
+  function warmUp(...sources) {
+    for (const src of sources) {
+      if (warmed.has(src)) continue;
+      const image = new Image();
+      image.src = src;
+      warmed.set(src, image);
+    }
+  }
+  const WARM_UP = {
+    home: [ART.cardBack[0]],
+    config: [ART.impostor[0], ART.crew[0], `${IMG}bg/bg-reveal.webp`],
+    debate: [`${IMG}bg/bg-result-win.webp`, `${IMG}bg/bg-result-lose.webp`]
+  };
+
+  /** Fondo de cada pantalla; el CSS lo resuelve con body[data-bg]. */
+  function backgroundOf({ screen, winner }) {
+    if (screen === "pass" || screen === "role") return "reveal";
+    if (screen === "final") return winner === "group" ? "win" : "lose";
+    return "main";
+  }
+
   /* ---------- Ayudas de plantilla ---------- */
 
   const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -44,21 +87,13 @@
 
   /* ---------- Pantallas ---------- */
 
-  const MASK_ORDER = [4, 9, 1, 6, 11, 2, 7, 0, 10, 3, 8, 5]; // turno en que cada máscara se delata
-
   const SCREENS = {
     home: () => screen({
       kind: "home",
       title: "El impostor",
       body: `
         <p class="lead">Todos conocen la palabra.<br>Menos uno.</p>
-        <div class="masks" aria-hidden="true">
-          ${MASK_ORDER.map((i) => `
-            <span style="--i:${i}">
-              <svg class="mask"><use href="#mask"/></svg>
-              <svg class="mask mask-odd"><use href="#mask-odd"/></svg>
-            </span>`).join("")}
-        </div>`,
+        <div class="logo">${picture("logo")}</div>`,
       actions: button("Jugar", "CONFIG") + button("Cómo se juega", "HELP", "ghost")
     }),
 
@@ -96,7 +131,7 @@
         title: "Nueva partida",
         body: `
           <fieldset>
-            <legend>Jugadores</legend>
+            <legend>${icon("players")}Jugadores</legend>
             <div class="stepper">
               <button type="button" id="count-minus" data-action="COUNT" data-step="-1" aria-label="Quitar un jugador"
                 ${c.playerCount === Game.MIN_PLAYERS ? "disabled" : ""}>−</button>
@@ -122,7 +157,7 @@
           </fieldset>
 
           <fieldset>
-            <legend>Categorías</legend>
+            <legend>${icon("categories")}Categorías</legend>
             <div class="chips">
               ${WORD_CATEGORIES.map(({ id, name }) => `
                 <label>
@@ -150,7 +185,7 @@
           </fieldset>
 
           <label class="switch">
-            <span>El impostor ve una pista</span>
+            <span>${icon("hint")}El impostor ve una pista</span>
             <input type="checkbox" role="switch" id="hint" ${c.showHint ? "checked" : ""}>
           </label>`,
         actions: `
@@ -160,38 +195,26 @@
       });
     },
 
-    pass: () => screen({
-      kind: "locked pass",
-      eyebrow: "Reparto de roles",
-      title: `<small>Pasa el dispositivo a</small> ${nameOf(state.turn)}`,
-      body: `${progress(state.turn, state.players.length)}
-        <p>Cuando nadie más mire la pantalla, descubre tu rol.</p>`,
-      actions: button("Ver mi rol", "SHOW_ROLE")
-    }),
+    pass: () => dealScreen("Pasa el dispositivo a", button("Ver mi rol", "SHOW_ROLE")),
 
-    // Ambos roles comparten color, tamaño y animación: el brillo de la pantalla
-    // en la cara no debe delatar a nadie.
+    // El rol solo existe en el DOM en esta pantalla. Ambos roles comparten marco,
+    // disposición y animación para no delatar a nadie a distancia.
     role: () => {
       const { word, hint, category } = state.secret;
       const impostor = state.impostors.includes(state.turn);
       const note = !impostor
-        ? "Demuestra que la conoces sin decirla."
-        : state.config.showHint
-          ? `Pista: ${esc(hint)}`
-          : "Disimula y averigua la palabra.";
-      return screen({
-        kind: "locked role",
-        eyebrow: "Reparto de roles",
-        title: `<small>Solo para</small> ${nameOf(state.turn)}`,
-        body: `
-          <div class="card">
-            <p class="card-label">${impostor ? "Eres el" : "La palabra es"}</p>
+        ? "Que no se te escape."
+        : state.config.showHint ? `Pista: ${esc(hint)}` : "Que no se te note.";
+      return dealScreen("Solo para", button("Ocultar y pasar", "HIDE_ROLE"), `
+        <div class="face front ${impostor ? "" : "is-crew"}">
+          ${picture(impostor ? "impostor" : "crew")}
+          <div class="card-text">
+            <p>${impostor ? "Eres el" : "La palabra es"}</p>
             <p class="card-word">${impostor ? "IMPOSTOR" : esc(word)}</p>
-            <p class="card-category">Categoría: ${esc(category)}</p>
+            <p>Categoría: ${esc(category)}</p>
             <p class="card-note">${note}</p>
-          </div>`,
-        actions: button("Ocultar y pasar", "NEXT_ROLE")
-      });
+          </div>
+        </div>`);
     },
 
     debate: () => {
@@ -207,6 +230,7 @@
                 <circle cx="60" cy="60" r="54"/>
                 <circle cx="60" cy="60" r="54" pathLength="1" class="timer-left"/>
               </svg>
+              ${icon("timer")}
               <span class="timer-digits" role="timer"></span>
               <button type="button" class="timer-toggle" data-action="TIMER">Pausar</button>
             </div>` : ""}
@@ -215,7 +239,7 @@
             <li class="first">${nameOf(first)}</li>
             ${rest.map((p) => `<li>${nameOf(p)}</li>`).join("")}
           </ol>`,
-        actions: button("Ir a votación", "VOTE")
+        actions: button(`${icon("vote")}Ir a votación`, "VOTE")
       });
     },
 
@@ -227,7 +251,7 @@
         <p>${state.ballotRound > 1
           ? `Hay que desempatar entre ${joinNames(state.candidates)}.`
           : "Tu voto es secreto."}</p>`,
-      actions: button("Votar", "SHOW_BALLOT")
+      actions: button(`${icon("vote")}Votar`, "SHOW_BALLOT")
     }),
 
     ballot: () => {
@@ -285,7 +309,7 @@
         eyebrow: "Resultado",
         title: title("Impostor"),
         body: `
-          <svg class="mask mask-odd" aria-hidden="true"><use href="#mask-odd"/></svg>
+          <div class="portrait">${picture("impostor")}</div>
           <p>Le queda una oportunidad. Si acierta la palabra, gana.</p>
           <label class="guess">
             <span>¿Cuál es la palabra? Categoría: ${esc(state.secret.category)}</span>
@@ -338,6 +362,24 @@
     }
   };
 
+  /** Pantalla de reparto: el dorso siempre está; la cara, solo al ver el rol. */
+  function dealScreen(lead, actions, front = "") {
+    return screen({
+      kind: "locked deal",
+      eyebrow: "Reparto de roles",
+      title: `<small>${lead}</small> ${nameOf(state.turn)}`,
+      body: `
+        <p class="progress">Jugador ${state.turn + 1} de ${state.players.length}. Que nadie mire.</p>
+        <div class="card-area">
+          <div class="card ${front ? "is-open" : ""}">
+            <div class="face back" ${front ? `aria-hidden="true"` : ""}>${picture("cardBack")}</div>
+            ${front}
+          </div>
+        </div>`,
+      actions
+    });
+  }
+
   function ballotForm({ title, options, submit }) {
     return `<form data-form="BALLOT">${screen({
       eyebrow: state.ballotRound > 1 ? "Desempate" : "Votación",
@@ -355,7 +397,15 @@
 
   function render(screenChanged) {
     const focusedId = document.activeElement?.id;
+    const loaded = new Map([...app.querySelectorAll("img")].map((img) => [img.src, img]));
     app.innerHTML = SCREENS[state.screen]();
+    // Se conservan las imágenes ya pintadas para que no parpadeen al repintar.
+    app.querySelectorAll("img").forEach((img) => {
+      const previous = loaded.get(img.src);
+      if (previous) img.replaceWith(previous);
+    });
+    document.body.dataset.bg = backgroundOf(state);
+    warmUp(...(WARM_UP[state.screen] ?? []));
     document.body.classList.toggle("no-scroll", !!app.querySelector(".locked"));
 
     if (screenChanged) {
@@ -489,7 +539,17 @@
 
   /* ---------- Eventos ---------- */
 
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /** Da la vuelta a la carta y solo entonces pasa al jugador siguiente. */
+  function hideRole(hideButton) {
+    hideButton.disabled = true;
+    app.querySelector(".card").classList.add("closing");
+    setTimeout(() => dispatch({ type: "NEXT_ROLE" }), reducedMotion.matches ? 150 : 320);
+  }
+
   const HANDLERS = {
+    HIDE_ROLE: hideRole,
     EXIT: () => exitDialog.showModal(),
     TIMER: (el) => timer.toggle(el),
     GIVE_UP: () => dispatch({ type: "GUESS", guess: "" }),
@@ -558,6 +618,12 @@
       else event.target.blur();
     }
   });
+
+  // Si una imagen falla se oculta y queda el color sólido de su contenedor.
+  // `error` no burbujea: hay que escucharlo en captura.
+  app.addEventListener("error", ({ target }) => {
+    if (target.tagName === "IMG") target.dataset.failed = "";
+  }, true);
 
   exitDialog.addEventListener("close", () => {
     if (exitDialog.returnValue === "leave") dispatch({ type: "HOME" });
