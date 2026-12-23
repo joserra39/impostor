@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!-- Sin user-scalable=no: el zoom accidental se evita con CSS (touch-action) sin impedir el zoom voluntario. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06191b">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Juego social para 3 a 12 personas con un solo móvil. Todos conocen la palabra secreta. Menos el impostor.">
+  <title>El impostor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z' fill='%23ff7350'/%3E%3Cpath d='m9 19 9 5c-2 4-8 3-9-5Zm22 0-9 5c2 4 8 3 9-5Z' fill='%2306191b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Máscaras reutilizadas con <use> -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="mask" viewBox="0 0 40 48">
+      <path class="mask-face" d="M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z"/>
+      <path class="mask-eyes" d="M9 21h8v3H9zM23 21h8v3h-8z"/>
+    </symbol>
+    <symbol id="mask-odd" viewBox="0 0 40 48">
+      <path class="mask-face" d="M20 2C9 2 4 10 4 20c0 14 8 26 16 26s16-12 16-26C36 10 31 2 20 2Z"/>
+      <path class="mask-eyes" d="m9 19 9 5c-2 4-8 3-9-5Zm22 0-9 5c2 4 8 3 9-5Z"/>
+    </symbol>
+  </svg>
+
+  <main id="app"></main>
+  <div id="live" class="visually-hidden" role="status"></div>
+
+  <dialog id="exit-dialog" aria-labelledby="exit-title">
+    <form method="dialog">
+      <h2 id="exit-title">¿Salir de la partida?</h2>
+      <p>Se perderá la partida en curso. Los nombres y ajustes se conservan.</p>
+      <button class="btn btn-primary" value="stay">Seguir jugando</button>
+      <button class="btn btn-danger" value="leave">Salir al menú</button>
+    </form>
+  </dialog>
+
+  <noscript><p class="noscript">Este juego necesita JavaScript para funcionar.</p></noscript>
+
+  <!-- Scripts clásicos y no módulos: los módulos no cargan al abrir el archivo con file:// -->
+  <script src="js/words.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
